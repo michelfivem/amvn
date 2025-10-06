@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chá de Casa Nova 🎁</title>
+<style>
+  body { font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:#f7dfe5; margin:0; padding:20px; }
+  header { text-align:center; margin-bottom:20px; }
+  h1 { color:#ff6f91; margin-bottom:10px; }
+
+  .info-text {
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    background: #ffe6ec;
+    padding: 15px 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+    line-height: 1.4;
+  }
+
+  .tabs { display:flex; justify-content:center; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+  .tab { padding:10px 20px; border-radius:12px; cursor:pointer; font-weight:600; transition:0.3s; color:#333; background:none; border:1px solid #ccc; }
+  .tab.active { box-shadow: 0 4px 8px rgba(0,0,0,0.2); background:#fff; }
+
+  .container { display:flex; gap:20px; flex-wrap:wrap; justify-content:center; }
+  .card { background:#fff8f0; border-radius:16px; padding:20px; width:300px; box-shadow:0 5px 15px rgba(0,0,0,0.1);}
+  h3 { text-align:center; margin-top:0; }
+
+  ul { list-style:none; padding:0; margin:0; }
+  li { display:flex; justify-content:space-between; align-items:center; padding:10px; margin-bottom:10px; background:#fff3f0; border-radius:10px; border:1px solid #ffd6d6; }
+
+  button {
+    border: none;
+    padding: 8px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+  }
+  .btn-reserve { background: #0b76ff; color: #fff; }
+  .btn-reserve:hover { background:#005ce6; transform: scale(1.05); box-shadow: 0 5px 10px rgba(0,0,0,0.2); }
+  .btn-reserve:active { transform: scale(0.95); }
+
+  .btn-remove { background:#ff3c38; color:#fff; margin-left:5px; }
+  .btn-remove:hover { background:#cc2a25; transform: scale(1.05); }
+  .small { font-size:13px; color:#555; text-align:center; }
+  .reservedBy { font-size:13px; color:#333; }
+  .qty-badge { background:#ffb6c1; color:#fff; padding:3px 7px; border-radius:8px; font-weight:700; font-size:13px; margin-right:5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Chá de Casa Nova 🎉</h1>
+  <p class="info-text">
+    Obrigado por contribuir para nosso Chá de Casa Nova!<br>
+    Preferência de cores para os itens: Preto, Cinza e Branco. (Data 21/12 - Casa da Dona Vera)
+  </p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-category="Todos">Todos</div>
+  <div class="tab" data-category="Cozinha">Cozinha</div>
+  <div class="tab" data-category="Quarto">Quarto</div>
+  <div class="tab" data-category="Banheiro">Banheiro</div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <h3>Presentes disponíveis</h3>
+    <ul id="availableList"></ul>
+    <p id="emptyAvailable" class="small" style="display:none">Nenhum presente disponível.</p>
+  </div>
+
+  <div class="card">
+    <h3>Presentes reservados</h3>
+    <ul id="reservedList"></ul>
+    <p id="emptyReserved" class="small" style="display:none">Nenhum presente reservado.</p>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+import { getDatabase, ref, onValue, push, set, get } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCO0JhJxkNRv3dU2-zRez-QkRh1xIk7jWw",
+  authDomain: "casa-52454.firebaseapp.com",
+  databaseURL: "https://casa-52454-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "casa-52454",
+  storageBucket: "casa-52454.firebasestorage.app",
+  messagingSenderId: "622283398775",
+  appId: "1:622283398775:web:29356e9200006743433072"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const availableRef = ref(db, "available");
+const reservedRef = ref(db, "reserved");
+
+// Itens iniciais
+const initialItems = [
+  { name:"Panela de pressão", qty:1, category:"Cozinha" },
+  { name:"Jogo de Sobremesa", qty:1, category:"Cozinha" },
+  { name:"Kit Churrasco", qty:1, category:"Cozinha" },
+  { name:"Colheres de Medidas", qty:1, category:"Cozinha" },
+  { name:"Porta Tempero Giratorio", qty:1, category:"Cozinha" },
+  { name:"Kit Descanso de Panela", qty:2, category:"Cozinha" },
+  { name:"Jarra de Vidro", qty:1, category:"Cozinha" },
+  { name:"Mixer Eletrico", qty:1, category:"Cozinha" },
+  { name:"Panela de arroz", qty:1, category:"Cozinha" },
+  { name:"Frigideira", qty:2, category:"Cozinha" },
+  { name:"Jogo de talher", qty:2, category:"Cozinha" },
+  { name:"Kit Copos", qty:4, category:"Cozinha" },
+  { name:"Kit Xícaras", qty:2, category:"Cozinha" },
+  { name:"Kit Pratos", qty:2, category:"Cozinha" },
+  { name:"Travessas", qty:2, category:"Cozinha" },
+  { name:"Kit Potes plásticos", qty:5, category:"Cozinha" },
+  { name:"Conjunto de faca", qty:1, category:"Cozinha" },
+  { name:"Escorredor", qty:1, category:"Cozinha" },
+  { name:"Tábua de corte", qty:2, category:"Cozinha" },
+  { name:"Liquidificador", qty:1, category:"Cozinha" },
+  { name:"Chaleira elétrica", qty:1, category:"Cozinha" },
+  { name:"Formas de bolo", qty:2, category:"Cozinha" },
+  { name:"Kits Potes herméticos", qty:2, category:"Cozinha" },
+  { name:"Sanduicheira", qty:1, category:"Cozinha" },
+  { name:"Batedeira", qty:1, category:"Cozinha" },
+  { name:"Kit Tapete de cozinha", qty:3, category:"Cozinha" },
+  { name:"Jogo de cama", qty:3, category:"Quarto" },
+  { name:"Edredons", qty:2, category:"Quarto" },
+  { name:"Mantas", qty:3, category:"Quarto" },
+  { name:"Kit Cabide", qty:2, category:"Quarto" },
+  { name:"Ferro de passar roupa", qty:1, category:"Quarto" },
+  { name:"Aspirador portátil", qty:1, category:"Quarto" },
+  { name:"Toalha de rosto", qty:4, category:"Banheiro" },
+  { name:"Toalha de banho", qty:4, category:"Banheiro" },
+  { name:"Kit Tapete de banheiro", qty:3, category:"Banheiro" },
+  { name:"Cesto de roupa", qty:1, category:"Banheiro" },
+  { name:"Mopi", qty:1, category:"Banheiro" }
+];
+
+// Inicializa itens no Firebase se não existirem
+async function initItems() {
+  const snap = await get(availableRef);
+  const currentItems = snap.val() || {};
+  const currentNames = Object.values(currentItems).map(i => i.name);
+
+  initialItems.forEach(item => {
+    if (!currentNames.includes(item.name)) {
+      push(availableRef, item);
+    }
+  });
+}
+
+// Chama apenas uma vez na inicialização
+initItems();
+
+let currentCategory = "Todos";
+
+function renderLists(availData, resvData) {
+  const availEl = document.getElementById("availableList");
+  const resEl = document.getElementById("reservedList");
+  const emptyA = document.getElementById("emptyAvailable");
+  const emptyR = document.getElementById("emptyReserved");
+  availEl.innerHTML = "";
+  resEl.innerHTML = "";
+
+  const availItems = availData ? Object.entries(availData).map(([k,v])=>({key:k,...v})) : [];
+  const resItems = resvData ? Object.entries(resvData).map(([k,v])=>({key:k,...v})) : [];
+
+  const filtered = currentCategory==="Todos" ? availItems : availItems.filter(i=>i.category===currentCategory);
+  emptyA.style.display = filtered.length===0?"block":"none";
+  emptyR.style.display = resItems.length===0?"block":"none";
+
+  filtered.forEach(item=>{
+    const li=document.createElement("li");
+    li.innerHTML=`<span class="qty-badge">${item.qty}</span> ${item.name}`;
+    const btn=document.createElement("button");
+    btn.className="btn-reserve";
+    btn.textContent="Reservar";
+    btn.onclick=()=>reserveItem(item);
+    li.appendChild(btn);
+    availEl.appendChild(li);
+  });
+
+  resItems.forEach(item=>{
+    const li=document.createElement("li");
+    li.innerHTML=`<span class="qty-badge">${item.qty}</span> ${item.name} <span class="reservedBy">(${item.nameReserved})</span>`;
+    const btn=document.createElement("button");
+    btn.className="btn-remove";
+    btn.textContent="Remover";
+    btn.onclick=()=>removeReservation(item);
+    li.appendChild(btn);
+    resEl.appendChild(li);
+  });
+}
+
+onValue(availableRef, sA=>{
+  onValue(reservedRef, sR=>{
+    renderLists(sA.val(), sR.val());
+  });
+});
+
+document.querySelectorAll(".tab").forEach(tab=>{
+  tab.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    tab.classList.add("active");
+    currentCategory = tab.dataset.category;
+    get(availableRef).then(a=>get(reservedRef).then(r=>renderLists(a.val(), r.val())));
+  });
+});
+
+function reserveItem(item){
+  const name = prompt("Digite seu nome:");
+  if(!name) return;
+
+  get(reservedRef).then(s=>{
+    const resv = s.val() || {};
+    if(Object.values(resv).some(r=>r.nameReserved.toLowerCase()===name.toLowerCase())){
+      alert("Este nome já fez uma reserva.");
+      return;
+    }
+
+    const qty = parseInt(prompt(`Quantidade (1 a ${item.qty})`),10);
+    if(isNaN(qty)||qty<=0||qty>item.qty) return alert("Quantidade inválida");
+
+    const newQty = item.qty - qty;
+    if(newQty>0) set(ref(db,`available/${item.key}`),{name:item.name,qty:newQty,category:item.category});
+    else set(ref(db,`available/${item.key}`),null);
+
+    push(reservedRef,{name:item.name,qty,nameReserved:name,category:item.category});
+    alert("Reserva efetuada!");
+  });
+}
+
+function removeReservation(item){
+  const user = prompt("Digite o nome usado na reserva:");
+  if(!user) return;
+
+  get(reservedRef).then(s=>{
+    const resv = s.val() || {};
+    const key = Object.keys(resv).find(k=>resv[k].name===item.name && resv[k].nameReserved===user);
+    if(!key) return alert("Reserva não encontrada.");
+
+    set(ref(db,`reserved/${key}`),null);
+    get(availableRef).then(a=>{
+      const av = a.val() || {};
+      const avKey = Object.keys(av).find(k=>av[k].name===item.name);
+      if(avKey) set(ref(db,`available/${avKey}`),{name:item.name,qty:av[avKey].qty+item.qty,category:item.category});
+      else push(availableRef,{name:item.name,qty:item.qty,category:item.category});
+    });
+  });
+}
+</script>
+
+</body>
+</html>
